@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Generator — Mistral 7B</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0a0f;
+      --surface:  #111118;
+      --border:   #1e1e2e;
+      --accent:   #7fff6e;
+      --accent2:  #00d4ff;
+      --muted:    #3a3a52;
+      --text:     #e8e8f0;
+      --text-dim: #6b6b88;
+      --danger:   #ff4f6e;
+      --card-bg:  #13131d;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(127,255,110,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(127,255,110,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      z-index: 1;
+      padding: 48px 40px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .logo-block h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+    .logo-block h1 span { color: var(--accent); }
+
+    .logo-block p {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .header-links {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .header-links a {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      text-decoration: none;
+      padding: 8px 16px;
+      border: 1px solid var(--muted);
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    .header-links a:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: pulse-dot 2s infinite;
+    }
+    .status-dot.online { background: var(--accent); }
+    @keyframes pulse-dot {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      min-height: calc(100vh - 140px);
+    }
+
+    /* ── LEFT PANEL ── */
+    .panel-left {
+      padding: 48px 40px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      padding: 20px;
+      border-radius: 8px;
+      resize: vertical;
+      min-height: 140px;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    textarea::placeholder { color: var(--muted); font-style: italic; }
+    textarea:focus { border-color: var(--accent); }
+
+    /* ── SLIDERS ── */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .control-header label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+    }
+    .control-val {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 3px;
+      background: var(--muted);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(127,255,110,0.4);
+    }
+
+    /* ── EXAMPLES ── */
+    .examples-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .example-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+      line-height: 1.5;
+    }
+    .example-pill:hover {
+      border-color: var(--accent2);
+      color: var(--text);
+      background: rgba(0,212,255,0.05);
+    }
+    .example-pill::before {
+      content: '→ ';
+      color: var(--accent2);
+    }
+
+    /* ── SUBMIT BUTTON ── */
+    .btn-generate {
+      width: 100%;
+      padding: 18px;
+      background: var(--accent);
+      color: #0a0a0f;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-generate:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(127,255,110,0.3);
+    }
+    .btn-generate:active { transform: translateY(0); }
+    .btn-generate:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-generate.loading::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* ── RIGHT PANEL ── */
+    .panel-right {
+      padding: 48px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .result-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: var(--muted);
+    }
+    .result-empty .big-icon {
+      font-size: 64px;
+      opacity: 0.3;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .result-empty p {
+      font-size: 13px;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+
+    /* ── PRODUCT CARD ── */
+    .product-card {
+      display: none;
+      flex-direction: column;
+      gap: 0;
+      animation: slide-in 0.4s ease;
+    }
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .product-name {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(24px, 3vw, 36px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--accent);
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .section-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .product-section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      transition: border-color 0.2s;
+    }
+    .product-section:hover { border-color: var(--muted); }
+
+    .product-section .sec-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--accent2);
+      margin-bottom: 6px;
+    }
+    .product-section .sec-value {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .meta-tag {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+    .meta-tag span { color: var(--accent); }
+
+    .btn-copy {
+      background: none;
+      border: 1px solid var(--muted);
+      color: var(--text-dim);
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── ERROR ── */
+    .error-box {
+      display: none;
+      background: rgba(255,79,110,0.08);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 13px;
+      color: var(--danger);
+      margin-bottom: 16px;
+    }
+
+    /* ── LOADING STATE ── */
+    .loading-box {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 60px 0;
+    }
+    .loader-ring {
+      width: 60px; height: 60px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text {
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .loading-dots::after {
+      content: '';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%   { content: ''; }
+      25%  { content: '.'; }
+      50%  { content: '..'; }
+      75%  { content: '...'; }
+      100% { content: ''; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+      .panel-left { border-right: none; border-bottom: 1px solid var(--border); }
+      header { padding: 32px 24px 24px; }
+      .panel-left, .panel-right { padding: 32px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <h1>Product<span>Gen</span></h1>
+    <p>Mistral 7B · Fine-tuned · GGUF</p>
+  </div>
+  <div class="header-links">
+    <div class="status-badge">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Vérification...</span>
+    </div>
+    <a href="/docs" target="_blank">Swagger →</a>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT -->
+  <div class="panel-left">
+    <div>
+      <div class="section-label">Besoin utilisateur</div>
+      <textarea
+        id="besoinInput"
+        placeholder="Ex: Les jeunes parents ont du mal à trouver du temps pour faire du sport..."
+        rows="5"
+      ></textarea>
+    </div>
+
+    <div class="controls">
+      <div class="section-label">Paramètres</div>
+      <div class="control-row">
+        <div class="control-header">
+          <label>Température (créativité)</label>
+          <span class="control-val" id="tempVal">0.7</span>
+        </div>
+        <input type="range" id="tempSlider" min="0.1" max="1.5" step="0.1" value="0.7" />
+      </div>
+      <div class="control-row">
+        <div class="control-header">
+          <label>Tokens max</label>
+          <span class="control-val" id="tokensVal">700</span>
+        </div>
+        <input type="range" id="tokensSlider" min="200" max="1500" step="50" value="700" />
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Exemples rapides</div>
+      <div class="examples-grid" id="examplesGrid">
+        <div class="example-pill" style="color:var(--muted);font-style:italic">Chargement...</div>
+      </div>
+    </div>
+
+    <div id="errorBox" class="error-box"></div>
+
+    <button class="btn-generate" id="generateBtn" onclick="generate()">
+      ⚡ Générer l'idée produit
+    </button>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel-right">
+    <div class="result-empty" id="emptyState">
+      <div class="big-icon">💡</div>
+      <p>Décris un besoin utilisateur<br>et génère une idée produit structurée.</p>
+    </div>
+
+    <div class="loading-box" id="loadingBox">
+      <div class="loader-ring"></div>
+      <div class="loading-text">Génération en cours<span class="loading-dots"></span></div>
+    </div>
+
+    <div class="product-card" id="productCard">
+      <div class="product-name" id="productName">—</div>
+      <div class="section-grid">
+        <div class="product-section">
+          <div class="sec-label">Problème</div>
+          <div class="sec-value" id="secProbleme">—</div>
+        </div>
+        <div class="product-section">
+          <div class="sec-label">Solution</div>
+          <div class="sec-value" id="secSolution">—</div>
+        </div>
+        <div class="product-section">
+          <div class="sec-label">Cible</div>
+          <div class="sec-value" id="secCible">—</div>
+        </div>
+        <div class="product-section">
+          <div class="sec-label">Modèle économique</div>
+          <div class="sec-value" id="secModele">—</div>
+        </div>
+        <div class="product-section">
+          <div class="sec-label">MVP</div>
+          <div class="sec-value" id="secMvp">—</div>
+        </div>
+      </div>
+      <div class="meta-row">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="meta-tag">Durée : <span id="metaDuration">—</span>s</div>
+          <div class="meta-tag">Modèle : <span>Mistral 7B Q4_K_M</span></div>
+        </div>
+        <button class="btn-copy" onclick="copyResult()">Copier</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ── Status check ──────────────────────────────────────────────────────────
+  async function checkStatus() {
+    try {
+      const r = await fetch('/health');
+      const d = await r.json();
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      if (d.model_loaded) {
+        dot.classList.add('online');
+        txt.textContent = 'Modèle en ligne';
+      } else {
+        txt.textContent = 'Modèle non chargé';
+      }
+    } catch {
+      document.getElementById('statusText').textContent = 'API hors ligne';
+    }
+  }
+
+  // ── Load examples ─────────────────────────────────────────────────────────
+  async function loadExamples() {
+    try {
+      const r = await fetch('/examples');
+      const d = await r.json();
+      const grid = document.getElementById('examplesGrid');
+      grid.innerHTML = '';
+      d.examples.forEach(ex => {
+        const btn = document.createElement('button');
+        btn.className = 'example-pill';
+        btn.textContent = ex;
+        btn.onclick = () => {
+          document.getElementById('besoinInput').value = ex;
+          document.getElementById('besoinInput').focus();
+        };
+        grid.appendChild(btn);
+      });
+    } catch {}
+  }
+
+  // ── Sliders ───────────────────────────────────────────────────────────────
+  document.getElementById('tempSlider').addEventListener('input', e => {
+    document.getElementById('tempVal').textContent = e.target.value;
+  });
+  document.getElementById('tokensSlider').addEventListener('input', e => {
+    document.getElementById('tokensVal').textContent = e.target.value;
+  });
+
+  // ── Generate ──────────────────────────────────────────────────────────────
+  async function generate() {
+    const besoin = document.getElementById('besoinInput').value.trim();
+    if (!besoin) {
+      showError('Décris un besoin utilisateur avant de générer.');
+      return;
+    }
+
+    setLoading(true);
+    hideError();
+
+    try {
+      const resp = await fetch('/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          besoin,
+          temperature: parseFloat(document.getElementById('tempSlider').value),
+          max_tokens: parseInt(document.getElementById('tokensSlider').value),
+        }),
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json();
+        throw new Error(err.detail || `Erreur ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      renderResult(data);
+    } catch (e) {
+      showError(e.message);
+      setLoading(false);
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function renderResult(data) {
+    const p = data.produit;
+    document.getElementById('productName').textContent = p.nom_du_produit || '—';
+    document.getElementById('secProbleme').textContent = p.probleme || '—';
+    document.getElementById('secSolution').textContent = p.solution || '—';
+    document.getElementById('secCible').textContent = p.cible || '—';
+    document.getElementById('secModele').textContent = p.modele_economique || '—';
+    document.getElementById('secMvp').textContent = p.mvp || '—';
+    document.getElementById('metaDuration').textContent = data.duration_seconds;
+
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('loadingBox').style.display = 'none';
+    const card = document.getElementById('productCard');
+    card.style.display = 'flex';
+
+    setLoading(false);
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = on;
+    btn.classList.toggle('loading', on);
+    document.getElementById('loadingBox').style.display = on ? 'flex' : 'none';
+    if (on) {
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('productCard').style.display = 'none';
+    }
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = '⚠ ' + msg;
+    box.style.display = 'block';
+    setLoading(false);
+  }
+  function hideError() {
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  // ── Copy ──────────────────────────────────────────────────────────────────
+  function copyResult() {
+    const name    = document.getElementById('productName').textContent;
+    const prob    = document.getElementById('secProbleme').textContent;
+    const sol     = document.getElementById('secSolution').textContent;
+    const cible   = document.getElementById('secCible').textContent;
+    const modele  = document.getElementById('secModele').textContent;
+    const mvp     = document.getElementById('secMvp').textContent;
+
+    const text = [
+      `[NOM DU PRODUIT]: ${name}`,
+      `[PROBLÈME]: ${prob}`,
+      `[SOLUTION]: ${sol}`,
+      `[CIBLE]: ${cible}`,
+      `[MODÈLE ÉCONOMIQUE]: ${modele}`,
+      `[MVP]: ${mvp}`,
+    ].join('\n\n');
+
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.btn-copy');
+      btn.textContent = '✓ Copié !';
+      setTimeout(() => btn.textContent = 'Copier', 2000);
+    });
+  }
+
+  // ── Enter key ─────────────────────────────────────────────────────────────
+  document.getElementById('besoinInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) generate();
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  checkStatus();
+  loadExamples();
+</script>
+</body>
+</html>

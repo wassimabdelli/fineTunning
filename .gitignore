@@ -1,0 +1,29 @@
+# Modèles volumineux
+*.gguf
+models/
+**/models/
+
+# Environnement Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Archives
+*.rar
+*.zip
+*.tar.gz
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+
+# Données locales
+dataSet.json

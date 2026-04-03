@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Refiner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6a9e;
+    --text: #e8e8f0;
+    --muted: #666680;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .header h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -1px;
+  }
+
+  .header p {
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    margin-top: 8px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  textarea {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    padding: 16px;
+    resize: none;
+    flex: 1;
+    min-height: 280px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  #output {
+    white-space: pre-wrap;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    min-height: 280px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .btn {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    color: white;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 16px;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .status {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    min-height: 20px;
+  }
+
+  .examples {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .example-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    padding: 6px 14px;
+    transition: all 0.2s;
+  }
+
+  .example-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  @media (max-width: 640px) {
+    .container { grid-template-columns: 1fr; }
+    .btn { grid-column: 1; }
+    .examples { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚡ Prompt Refiner</h1>
+  <p>Mistral 7B · Local · Powered by llama.cpp</p>
+</div>
+
+<div class="container">
+  <div class="panel">
+    <span class="panel-label">→ Ton prompt</span>
+    <textarea id="input" placeholder="Ex: Crée un script YouTube sur l'IA pour débutants..."></textarea>
+  </div>
+
+  <div class="panel">
+    <span class="panel-label">→ Prompt raffiné</span>
+    <div id="output">Le résultat apparaîtra ici...</div>
+  </div>
+
+  <button class="btn" onclick="refine()">Raffiner le prompt ✨</button>
+  <div class="status" id="status"></div>
+
+  <div class="examples">
+    <button class="example-btn" onclick="setExample(this)">Script YouTube sur l'IA</button>
+    <button class="example-btn" onclick="setExample(this)">Article blog marketing digital</button>
+    <button class="example-btn" onclick="setExample(this)">Stratégie Instagram influenceur</button>
+    <button class="example-btn" onclick="setExample(this)">qsdqsdqsd</button>
+    <button class="example-btn" onclick="setExample(this)">bonjour comment tu vas</button>
+  </div>
+</div>
+
+<script>
+  function setExample(btn) {
+    document.getElementById('input').value = btn.textContent;
+  }
+
+  async function refine() {
+    const input = document.getElementById('input').value.trim();
+    if (!input) return;
+
+    const btn    = document.querySelector('.btn');
+    const output = document.getElementById('output');
+    const status = document.getElementById('status');
+
+    btn.disabled = true;
+    output.textContent = '';
+    status.textContent = '⏳ Génération en cours...';
+
+    const start = Date.now();
+
+    try {
+      const res  = await fetch('/refine', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: input })
+      });
+      const data = await res.json();
+      const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+
+      if (data.error) {
+        output.textContent = '❌ ' + data.error;
+      } else {
+        output.textContent = data.result;
+        status.textContent = `✅ Généré en ${elapsed}s`;
+      }
+    } catch (e) {
+      output.textContent = '❌ Erreur de connexion';
+      status.textContent = '';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  document.getElementById('input').addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') refine();
+  });
+</script>
+</body>
+</html>

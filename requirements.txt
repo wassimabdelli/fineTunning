@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+llama-cpp-python
+jinja2
+pydantic
+python-multipart
+httpx
